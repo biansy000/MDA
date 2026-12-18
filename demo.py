@@ -59,7 +59,7 @@ class DemoConfig:
     image_stride: int = 1  # downsample rate for image inputs: keep every Nth image
 
     # --- Model ---
-    model_name: str = "mda_mog_sky_l2"  # see src/testing/utils/model_choice.py
+    model_name: str = "mda_mog_sky_normal"  # see src/testing/utils/model_choice.py
     size: int = 512  # inference image size (long edge)
     max_chunk: int = 48  # max frames per forward pass (chunking breaks cross-chunk attention)
 

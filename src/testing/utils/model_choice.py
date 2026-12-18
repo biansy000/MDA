@@ -33,6 +33,12 @@ MODELS = {
         ckpt="checkpoints/MDA/DA3_MOG_Sky_LogL2.ckpt",
         kwargs={"loss_type": "logl2"},
     ),
+    "mda_mog_sky_normal": dict(
+        wrapper=DA3Wrapper,
+        config="src/depth_anything_3/configs/da3-giant-cam-mog-sky.yaml",
+        ckpt="checkpoints/MDA/DA3_MOG_Sky_normalL.ckpt",
+        kwargs={"loss_type": "logl2"},
+    ),
     "vggt": dict(
         wrapper=VGGTWrapper,
         ckpt="checkpoints/vggt_1b_model.pt",

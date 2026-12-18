@@ -8,7 +8,7 @@ cross-frame information.
 
 Example:
     python src/testing/run_inference_video.py \
-        --model_name mda_mog_sky_l2 \
+        --model_name mda_mog_sky_normal \
         --img_path eval_results/teaser_imgs \
         --output_dir eval_results/video_inference/teaser
 """
@@ -120,7 +120,7 @@ def get_args_parser():
     parser = argparse.ArgumentParser(
         description="Run video/sequence inference with Depth-Anything-3."
     )
-    parser.add_argument("--model_name", type=str, default="mda_mog_sky_l2",
+    parser.add_argument("--model_name", type=str, default="mda_mog_sky_normal",
                         help="name of the model (see src/testing/utils/model_choice.py)")
     parser.add_argument("--img_path", type=str, required=True,
                         help="Path to folder of sequential images")

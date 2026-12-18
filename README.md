@@ -17,6 +17,7 @@ Common feed-forward depth models predict one depth value per pixel. At object ed
 
 ## 📰 News
 
+- **2026-12-18:** New checkpoint `DA3_MOG_Sky_normalL.ckpt` (`mda_mog_sky_normal`): MDA trained with an additional surface-normal loss, giving smoother surfaces. It is now the recommended model; the paper results use `mda_mog_sky_l2`.
 - **2026-06-02:** Public release. Training code, evaluation scripts, and the `mda_mog_sky_l2` and `vggt_mog_l2` checkpoints are now available.
 
 
@@ -62,14 +63,19 @@ pip install matplotlib scipy sympy
 The pretrained MDA checkpoints are on the Hugging Face Hub at [`sy000/MDA`](https://huggingface.co/sy000/MDA). Download them into `checkpoints/MDA/`, the path `src/testing/utils/model_choice.py` expects:
 
 ```bash
+# All checkpoints (~15 GB).
 hf download sy000/MDA --local-dir checkpoints/MDA
+
+# Or only the recommended model (~5.4 GB).
+hf download sy000/MDA DA3_MOG_Sky_normalL.ckpt --local-dir checkpoints/MDA
 ```
 
-This places two checkpoints:
+This places three checkpoints:
 
 | `--model_name` | Backbone | Checkpoint file | Notes |
 |---|---|---|---|
-| `mda_mog_sky_l2` **(default)** | DA3 Giant + Gaussian mixture + sky | `checkpoints/MDA/DA3_MOG_Sky_LogL2.ckpt` | Default model; main results in the paper. |
+| `mda_mog_sky_normal` **(recommended, default)** | DA3 Giant + Gaussian mixture + sky | `checkpoints/MDA/DA3_MOG_Sky_normalL.ckpt` | Trained with an extra surface-normal loss: smoother surfaces. |
+| `mda_mog_sky_l2` | DA3 Giant + Gaussian mixture + sky | `checkpoints/MDA/DA3_MOG_Sky_LogL2.ckpt` | The checkpoint behind results reported in the paper. |
 | `vggt_mog_l2` | VGGT-1B + MDA head | `checkpoints/MDA/VGGT_MOG_LogL2.ckpt` | Same head on a VGGT-1B backbone. |
 
 (`hf` ships with `huggingface_hub`. Run `pip install -U huggingface_hub` if the command is missing.)
@@ -89,15 +95,16 @@ python demo.py assets/examples/mono/painting/painting.jpeg
 # 3. Your own data.
 python demo.py path/to/video.mp4 --fps 5
 python demo.py path/to/image_folder --image_stride 10   # keep every 10th image
+python demo.py path/to/image_folder --model_name mda_mog_sky_l2   # paper checkpoint
 python demo.py path/to/image_folder --model_name vggt_mog_l2
 ```
 
-The default model is `mda_mog_sky_l2`. Override it with `--model_name` (see the table above, or `src/testing/utils/model_choice.py` for all names). Outputs go to `--output_dir` (default `eval_results/demo/<input_basename>/<model_name>/`):
+The default model is `mda_mog_sky_normal`. Override it with `--model_name` (see the table above, or `src/testing/utils/model_choice.py` for all names). Outputs go to `--output_dir` (default `eval_results/demo/<input_basename>/<model_name>/`):
 
 After inference, an interactive viser point-cloud viewer launches automatically (disable with `--no-viewer`). To browse several finished runs in one viewer with a dropdown:
 
 ```bash
-python view.py --data_dir eval_results/demo --method mda_mog_sky_l2
+python view.py --data_dir eval_results/demo --method mda_mog_sky_normal
 ```
 
 The original shell pipeline (`src/testing/run_demo.sh` wrapping `src/testing/run_inference_video.py`) is still available for the `.ply`-export flow.
@@ -130,7 +137,7 @@ python src/training/train.py experiment=mda/da3_mog_sky_full \
 
 ## 📊 Evaluation
 
-Two launcher scripts cover the two benchmark tracks in the paper. They use the same checkpoints as the demo. Each script selects the model by name through `src/testing/utils/model_choice.py`, and both default to `mda_mog_sky_l2`. To evaluate a different model, edit the `model_names` array at the top of the script (for example, set it to `vggt_mog_l2`).
+Two launcher scripts cover the two benchmark tracks in the paper. They use the same checkpoints as the demo. Each script selects the model by name through `src/testing/utils/model_choice.py`, and both default to `mda_mog_sky_l2`, the checkpoint behind the paper's results. To evaluate a different model, edit the `model_names` array at the top of the script (for example, set it to `mda_mog_sky_normal` or `vggt_mog_l2`).
 
 ```bash
 # Boundary-quality benchmark (NRGBD, 7Scenes, HiRoom) — paper Table 1.

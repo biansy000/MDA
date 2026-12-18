@@ -12,7 +12,7 @@
 
 set -euo pipefail
 
-MODEL_NAME="mda_mog_sky_l2"
+MODEL_NAME="mda_mog_sky_normal"
 OUTPUT_DIR=""
 SIZE=512
 FPS=15
