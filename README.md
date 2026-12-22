@@ -1,5 +1,5 @@
 <div align="center">
-<h1 style="border-bottom: none; margin-bottom: 0px">Modeling Depth Ambiguity:<br>A Mixture-Density Representation for Flying-Point-Free Depth Estimation</h1>
+<h1 style="border-bottom: none; margin-bottom: 0px">MDA: Modeling Depth Ambiguity<br>for Flying-Point-Free Depth Estimation</h1>
 
 **Siyuan Bian\*, Congrong Xu\*, Jun Gao**
 
@@ -9,7 +9,7 @@
 
 </div>
 
-This repository is the official code for **MDA**, from the paper *"Modeling Depth Ambiguity: A Mixture-Density Representation for Flying-Point-Free Depth Estimation"* ([arXiv](https://arxiv.org/abs/2606.02552) · [project page](https://biansy000.github.io/mda-site/)).
+This repository is the official code for **MDA**, from the paper *"MDA: Modeling Depth Ambiguity for Flying-Point-Free Depth Estimation"* ([arXiv](https://arxiv.org/abs/2606.02552) · [project page](https://biansy000.github.io/mda-site/)).
 
 Common feed-forward depth models predict one depth value per pixel. At object edges this fails: the pixel covers both foreground and background, so its depth is *ambiguous*, and a single value falls between the two surfaces — a *flying point* that corrupts the reconstruction.
 
@@ -154,7 +154,7 @@ If you build on **MDA**, please cite:
 
 ```bibtex
 @misc{bian2026modeling,
-  title         = {Modeling Depth Ambiguity: A Mixture-Density Representation for Flying-Point-Free Depth Estimation},
+  title         = {{MDA}: Modeling Depth Ambiguity for Flying-Point-Free Depth Estimation},
   author        = {Siyuan Bian and Congrong Xu and Jun Gao},
   year          = {2026},
   eprint        = {2606.02552},
