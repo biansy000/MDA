@@ -17,8 +17,11 @@ def prepare_inputs(views, device, re_concat=True, new_gs_mask=False, rand_shuffl
         for k, v in views[0].items():
             all_vs = [view[k] for view in views]
             if isinstance(v, torch.Tensor):
-                views_new[k] = torch.stack(all_vs, dim=1)
-                views_new[k] = views_new[k].to(device, non_blocking=True)
+                # Copy each view to the device first, then stack there. Stacking on the CPU
+                # makes a pageable copy of the DataLoader's pinned tensors, which turns the
+                # transfer synchronous and copies the whole batch on one CPU thread: 1.4-4.1 s
+                # per training micro-batch on gl1716, vs ~65 ms this way (same values).
+                views_new[k] = torch.stack([t.to(device, non_blocking=True) for t in all_vs], dim=1)
             elif isinstance(v, list):
                 views_new[k] = list(map(list, zip(*all_vs)))
             else:

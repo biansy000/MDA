@@ -77,6 +77,8 @@ class RotaryPositionEmbedding2D(nn.Module):
         frequency_cache: Cache for storing precomputed frequency components.
     """
 
+    TABLE_LEN = 4096  # rows of the cached cos/sin tables (largest patch coordinate + 1)
+
     def __init__(self, frequency: float = 100.0, scaling_factor: float = 1.0):
         """Initializes the 2D RoPE module."""
         super().__init__()
@@ -179,10 +181,12 @@ class RotaryPositionEmbedding2D(nn.Module):
         # Compute feature dimension for each spatial direction
         feature_dim = tokens.size(-1) // 2
 
-        # Get frequency components
-        max_position = int(positions.max()) + 1
+        # Get frequency components. Row p of the tables depends only on p, so one fixed-length
+        # table gives the same values as a table sized to positions.max() + 1, without the
+        # host-device sync that reading positions.max() costs on every call (54 per forward).
+        # Positions are patch coordinates: 4096 covers images up to 57k pixels on a side.
         cos_comp, sin_comp = self._compute_frequency_components(
-            feature_dim, max_position, tokens.device, tokens.dtype
+            feature_dim, self.TABLE_LEN, tokens.device, tokens.dtype
         )
 
         # Split features for vertical and horizontal processing

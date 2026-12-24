@@ -1,3 +1,4 @@
+import os
 from collections import OrderedDict
 from typing import Any, NamedTuple
 
@@ -90,6 +91,12 @@ def choose_model(model_name):
     print("missing_keys", missing)
     print("unexpected_keys", unexpected)
     model = model.eval().to(device)
+    if os.environ.get("MDA_ACCEL", "0") not in ("", "0"):
+        # Inference acceleration, see "Faster inference" in README.md and
+        # src/depth_anything_3/model/mda_accel.py. MDA_FAST_DECODE=0 keeps the LBFGS decode.
+        from src.depth_anything_3.model import mda_accel
+
+        mda_accel.enable(model.net, decode=os.environ.get("MDA_FAST_DECODE", "1") != "0")
 
     return LoadedModel(model, spec["ckpt"], 14, IMAGENET_NORM, spec.get("model_size", 504))
 

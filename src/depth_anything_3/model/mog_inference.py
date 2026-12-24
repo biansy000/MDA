@@ -1,4 +1,5 @@
 import math
+import os
 
 import torch
 import torch.nn as nn
@@ -254,6 +255,59 @@ def find_gmm_mode_gpu(preds, lr=1, steps=1, alpha=0.2, loss_type="l1",
     return best_depth.unsqueeze(0), best.indices.unsqueeze(0)
 
 
+# ---------------------------------------------------------------------------
+# Fast mode decode (inference acceleration, see "Faster inference" in README.md)
+# ---------------------------------------------------------------------------
+# The LBFGS decode in find_gmm_mode_gpu optimizes every pixel of a chunk as ONE
+# parameter vector with one shared strong-Wolfe step and keeps, per pixel, the best
+# NLL it has seen, so its result depends on chunk_size and on the rest of the chunk.
+# How much it does depends on the input (paper checkpoint, chunk_size=16): on one
+# 16-frame video it stopped after its first evaluation and moved 0.002% of pixels away
+# from the best of its starting candidates, on mv_recon scenes 0.01-1.8%, and on the
+# 16 bundled dolomiti frames it took 25 NLL evaluations and moved almost every pixel,
+# by 0.15% of depth on average (0.02% of pixels by more than 5%). The fast decode
+# evaluates the mixture NLL once at those starting candidates (the expert means plus
+# the pairwise midpoints) and keeps the best one per pixel: no autograd, one
+# evaluation, and independent of chunk_size. Not bitwise equal to LBFGS: on the
+# mv_recon benchmark (a partial run) every metric stayed within 1%.
+# Enabled with set_fast_decode(True) or MDA_FAST_DECODE=1; unset keeps LBFGS.
+FAST_DECODE = os.environ.get("MDA_FAST_DECODE", "0") not in ("", "0")
+
+
+def set_fast_decode(enabled=True):
+    global FAST_DECODE
+    FAST_DECODE = bool(enabled)
+
+
+@torch.no_grad()
+def find_gmm_mode_fast(preds, alpha=0.2, loss_type="l1", chunk_size=8):
+    """Drop-in replacement for find_gmm_mode_gpu_chunk (same inputs, outputs and dtypes)
+    for the optimized loss types: scores the LBFGS starting candidates once, no LBFGS."""
+    apply_log = ('logl2' in loss_type)
+    pred_depth, pred_conf, mog_weight = _prepare_inputs(preds, apply_log)
+    calc_loglikelihood = calc_loglikelihood_l2 if 'l2' in loss_type else calc_loglikelihood_l1
+
+    N, L = pred_depth.shape[:2]
+    depths_per_chunk, indices_per_chunk = [], []
+    for start in range(0, L, chunk_size):
+        depth = pred_depth[:, start:start + chunk_size]          # [N, l, H, W]
+        conf = pred_conf[:, start:start + chunk_size]
+        weight = mog_weight[start:start + chunk_size]            # [l, H, W, N]
+        if N > 1:
+            candidates = _sample_candidate_depths(depth, conf)   # [M, l, H, W]
+        else:
+            candidates = depth.clone()
+        nll = calc_loglikelihood(depth, conf, weight, candidates, alpha=alpha)
+        index = nll.argmin(dim=0)                                # [l, H, W]
+        depths_per_chunk.append(candidates.gather(0, index.unsqueeze(0)).squeeze(0))
+        indices_per_chunk.append(index.float())
+
+    best_depth = torch.cat(depths_per_chunk, dim=0)
+    if apply_log:
+        best_depth = torch.exp(best_depth) - 0.1
+    return best_depth.unsqueeze(0), torch.cat(indices_per_chunk, dim=0).unsqueeze(0)
+
+
 def find_gmm_mode_gpu_chunk(preds, lr=1, steps=1, alpha=0.2, loss_type="l1",
                             saved_dir='logs/visualize_laplace_mixture', chunk_size=8):
     """Run find_gmm_mode_gpu over the frames in fixed-size chunks.
@@ -268,6 +322,9 @@ def find_gmm_mode_gpu_chunk(preds, lr=1, steps=1, alpha=0.2, loss_type="l1",
         depths:  [1, L, H, W]
         indices: [1, L, H, W]
     """
+    if FAST_DECODE and 'noopt' not in loss_type and 'onlyp' not in loss_type:
+        return find_gmm_mode_fast(preds, alpha=alpha, loss_type=loss_type, chunk_size=chunk_size)
+
     depth_list = preds["depth"]
     conf_list = preds["depth_conf"]
     mog_weight = preds["mog_weight"].detach()        # [B, L, H, W, N]
