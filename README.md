@@ -22,22 +22,8 @@ Common feed-forward depth models predict one depth value per pixel. At object ed
 ## 📰 News
 
 - **2026-12-23:** MDA has been accepted to **ICLR 2027**! 🎉
-- **2026-12-23:** Faster MDA: set `MDA_ACCEL=1` for 1.6–4.7× faster inference (see [Faster inference](#-faster-inference)). Training is faster too: each step now copies its batch to the GPU before stacking it, which removes a CPU stall (about 1.5× faster steps in our setup).
-- **2026-12-18:** New checkpoint `DA3_MOG_Sky_normalL.ckpt` (`mda_mog_sky_normal`): MDA trained with an additional surface-normal loss, giving smoother surfaces. It is now the recommended model; the paper results use `mda_mog_sky_l2`. The comparison below shows the difference: surface normals computed from each model's predicted depth on an ETH3D image.
-
-  <table>
-    <tr>
-      <th>Input (ETH3D)</th>
-      <th>Released · normals<br><sub><code>mda_mog_sky_l2</code></sub></th>
-      <th>Normal finetune · normals<br><sub><code>mda_mog_sky_normal</code></sub></th>
-    </tr>
-    <tr>
-      <td><img src="assets/normal_comparison/eth3d_input.png" alt="ETH3D input image"></td>
-      <td><img src="assets/normal_comparison/eth3d_normals_released.png" alt="Surface normals from mda_mog_sky_l2"></td>
-      <td><img src="assets/normal_comparison/eth3d_normals_normal_ft.png" alt="Surface normals from mda_mog_sky_normal"></td>
-    </tr>
-  </table>
-
+- **2026-12-23:** Faster inference ([how to enable](#-faster-inference)) and faster training.
+- **2026-12-18:** New checkpoint `DA3_MOG_Sky_normalL.ckpt` (`mda_mog_sky_normal`): MDA trained with an additional surface-normal loss, giving smoother surfaces. It is now the recommended model; the paper results use `mda_mog_sky_l2`. See the difference [here](assets/normal_comparison.png).
 - **2026-06-02:** Public release. Training code, evaluation scripts, and the `mda_mog_sky_l2` and `vggt_mog_l2` checkpoints are now available.
 
 
