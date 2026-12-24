@@ -1,6 +1,8 @@
 <div align="center">
 <h1 style="border-bottom: none; margin-bottom: 0px">MDA: Modeling Depth Ambiguity<br>for Flying-Point-Free Depth Estimation</h1>
 
+### ICLR 2027
+
 **Siyuan Bian\*, Congrong Xu\*, Jun Gao**
 
 <a href="https://biansy000.github.io/mda-site/"><img src="https://img.shields.io/badge/Project_Page-MDA-green" alt="Project Page"></a>
@@ -19,6 +21,7 @@ Common feed-forward depth models predict one depth value per pixel. At object ed
 
 ## 📰 News
 
+- **2026-12-23:** MDA has been accepted to **ICLR 2027**! 🎉
 - **2026-12-18:** New checkpoint `DA3_MOG_Sky_normalL.ckpt` (`mda_mog_sky_normal`): MDA trained with an additional surface-normal loss, giving smoother surfaces. It is now the recommended model; the paper results use `mda_mog_sky_l2`.
 - **2026-06-02:** Public release. Training code, evaluation scripts, and the `mda_mog_sky_l2` and `vggt_mog_l2` checkpoints are now available.
 
