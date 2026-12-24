@@ -22,7 +22,22 @@ Common feed-forward depth models predict one depth value per pixel. At object ed
 ## 📰 News
 
 - **2026-12-23:** MDA has been accepted to **ICLR 2027**! 🎉
-- **2026-12-18:** New checkpoint `DA3_MOG_Sky_normalL.ckpt` (`mda_mog_sky_normal`): MDA trained with an additional surface-normal loss, giving smoother surfaces. It is now the recommended model; the paper results use `mda_mog_sky_l2`.
+- **2026-12-23:** Faster MDA: set `MDA_ACCEL=1` for 1.6–4.7× faster inference (see [Faster inference](#-faster-inference)). Training is faster too: each step now copies its batch to the GPU before stacking it, which removes a CPU stall (about 1.5× faster steps in our setup).
+- **2026-12-18:** New checkpoint `DA3_MOG_Sky_normalL.ckpt` (`mda_mog_sky_normal`): MDA trained with an additional surface-normal loss, giving smoother surfaces. It is now the recommended model; the paper results use `mda_mog_sky_l2`. The comparison below shows the difference: surface normals computed from each model's predicted depth on an ETH3D image.
+
+  <table>
+    <tr>
+      <th>Input (ETH3D)</th>
+      <th>Released · normals<br><sub><code>mda_mog_sky_l2</code></sub></th>
+      <th>Normal finetune · normals<br><sub><code>mda_mog_sky_normal</code></sub></th>
+    </tr>
+    <tr>
+      <td><img src="assets/normal_comparison/eth3d_input.png" alt="ETH3D input image"></td>
+      <td><img src="assets/normal_comparison/eth3d_normals_released.png" alt="Surface normals from mda_mog_sky_l2"></td>
+      <td><img src="assets/normal_comparison/eth3d_normals_normal_ft.png" alt="Surface normals from mda_mog_sky_normal"></td>
+    </tr>
+  </table>
+
 - **2026-06-02:** Public release. Training code, evaluation scripts, and the `mda_mog_sky_l2` and `vggt_mog_l2` checkpoints are now available.
 
 
@@ -113,6 +128,22 @@ python view.py --data_dir eval_results/demo --method mda_mog_sky_normal
 ```
 
 The original shell pipeline (`src/testing/run_demo.sh` wrapping `src/testing/run_inference_video.py`) is still available for the `.ply`-export flow.
+
+### ⚡ Faster inference
+
+Set `MDA_ACCEL=1` to run `demo.py` and the evaluation scripts on an accelerated inference path:
+
+```bash
+MDA_ACCEL=1 python demo.py assets/examples/dolomiti
+```
+
+On one L40S it is 1.6–4.7× faster end to end, depending on the input (4.7× on the 16 `dolomiti` frames). It changes three things:
+
+- **Mode decode** (most of the gain). Instead of refining the candidate modes with LBFGS, it scores the LBFGS starting candidates (the expert means and their pairwise midpoints) once and keeps the best one per pixel. This is not bitwise equal to LBFGS: on the `dolomiti` frames depth changes by 0.15% on average, and in a partial run of the paper's reconstruction benchmark every metric stayed within 1%. Set `MDA_FAST_DECODE=0` to keep LBFGS.
+- **Network.** No activation checkpointing at inference, cached position embeddings, backbone weights stored in BF16, and the expert heads fused into one convolution. Outputs are unchanged, apart from TF32 rounding in the head when a chunk holds a single image.
+- **Optional kernels.** If [Accelerate-Anything](https://github.com/KevinXu02/Accelerate-Anything) is cloned next to this repository (or `AA_ROOT` points to it), its fused RoPE and LayerScale kernels are used as well, for about 10% more speed and the same outputs (tested at commit `ed024b2`). Without it, those two ops run the native code.
+
+The paper's numbers use the default path, without `MDA_ACCEL`.
 
 ## 🏋️ Training
 
